@@ -7,7 +7,7 @@ const path = require('path');
 const { getScannerState, warmupScanner, scanImageLocally, getAllDishes, DISHES } = require('./localScanner');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
 const DB_PATH = path.join(DATA_DIR, 'nutriscan.db');
@@ -705,10 +705,26 @@ app.get('/api/dashboard', (_, res) => {
   });
 });
 
-initDatabase().then(() => {
-  app.listen(PORT, () => {
-    console.log(`NutriScan running at http://localhost:${PORT}`);
-    console.log(`Local AI Vision: loading CLIP model (${DISHES.length} dishes, zero API key required)...`);
-    warmupScanner();
+app.get('/healthz', (_, res) => {
+  res.status(200).json({ ok: true });
+});
+
+initDatabase()
+  .then(() => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`NutriScan running on http://0.0.0.0:${PORT}`);
+      if (process.env.PRELOAD_MODEL === 'true') {
+        warmupScanner();
+      } else {
+        console.log(`Scanner will load on first photo scan (${DISHES.length} dishes ready).`);
+      }
+    });
+  })
+  .catch((err) => {
+    console.error('Database startup error:', err);
+    process.exit(1);
   });
+
+process.on('unhandledRejection', (err) => {
+  console.error('Unhandled rejection:', err);
 });
