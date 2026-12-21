@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriScan - Calorie & Macro Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">NS</div>
+      <div>
+        <h1>NutriScan</h1>
+        <p>Calorie &amp; Macro Tracker</p>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Primary">
+      <button class="tab active" data-tab="dashboard">Home</button>
+      <button class="tab" data-tab="scan">Scan Food</button>
+      <button class="tab" data-tab="goals">My Goals</button>
+      <button class="tab" data-tab="history">Meal Log</button>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button" aria-label="Toggle dark or light mode">Dark Mode</button>
+  </header>
+
+  <main class="container">
+    <section id="tab-dashboard" class="panel active">
+      <div class="hero-grid">
+        <div class="card cal-card">
+          <div class="card-head">
+            <h2>Today's Calories</h2>
+            <span id="todayDateLabel" class="muted"></span>
+          </div>
+          <div class="ring-wrap">
+            <svg viewBox="0 0 160 160" class="ring-svg">
+              <circle class="ring-bg" cx="80" cy="80" r="66" />
+              <circle id="calRing" class="ring-fg" cx="80" cy="80" r="66" />
+            </svg>
+            <div class="ring-center">
+              <strong id="todayCal">0</strong>
+              <span id="calTargetText">/ 2000 kcal</span>
+              <small id="calRemainingText">2000 left</small>
+            </div>
+          </div>
+          <div class="quick-actions">
+            <button class="btn primary" onclick="switchTab('scan')">Scan a Meal</button>
+            <button class="btn ghost" onclick="switchTab('goals')">Adjust Goals</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Today's Macros</h2>
+            <span id="dietPrefLabel" class="pill">Balanced</span>
+          </div>
+          <div id="macroBars" class="macro-bars"></div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="muted">Weekly Budget</span>
+          <strong id="weekCalStat">0 / 0 kcal</strong>
+          <small id="weekCalSub" class="muted"></small>
+        </div>
+        <div class="stat-card">
+          <span class="muted">Weekly Protein</span>
+          <strong id="weekProStat">0 / 0 g</strong>
+          <small id="weekProSub" class="muted"></small>
+        </div>
+        <div class="stat-card">
+          <span class="muted">Active Days</span>
+          <strong id="activeDaysStat">0 / 7</strong>
+          <small id="weekRangeLabel" class="muted"></small>
+        </div>
+        <div class="stat-card">
+          <span class="muted">Daily BMR / TDEE</span>
+          <strong id="tdeeStat">0 / 0</strong>
+          <small class="muted">Mifflin-St Jeor estimate</small>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>7-Day Calorie Progress</h2>
+          <span class="muted">Logged vs Daily Target</span>
+        </div>
+        <div id="weekChart" class="week-chart"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Today's Meals</h2>
+          <button class="btn small ghost" onclick="switchTab('history')">View All</button>
+        </div>
+        <div id="todayMealsList" class="meal-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-scan" class="panel">
+      <div class="scan-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2>Scan Food Photo</h2>
+            <span class="pill">Auto Scan</span>
+          </div>
+          <label id="dropZone" class="dropzone" for="foodImage">
+            <input type="file" id="foodImage" accept="image/*" capture="environment" hidden />
+            <div id="previewEmpty">
+              <div class="drop-icon">Upload Photo</div>
+              <strong>Click or drop a food image here</strong>
+              <p class="muted">Analyzes automatically once uploaded</p>
+            </div>
+            <img id="imagePreview" alt="Food preview" class="preview-img hidden" />
+          </label>
+
+          <div class="row-actions">
+            <button id="scanBtn" class="btn primary hidden">Re-scan Photo</button>
+            <button id="clearScanBtn" class="btn ghost hidden">Scan Another</button>
+          </div>
+          <p id="scanStatus" class="status-msg"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 id="editorHeading">Macro Breakdown & Edit</h2>
+            <span id="scanConfidence" class="pill hidden"></span>
+          </div>
+          <div id="scanNote" class="note hidden"></div>
+          <div id="altMatches" class="scale-bar hidden"></div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="mealName">Meal Name</label>
+              <input type="text" id="mealName" placeholder="Auto-filled after scan" />
+            </div>
+            <div class="field">
+              <label for="mealType">Meal Type</label>
+              <select id="mealType">
+                <option value="breakfast">Breakfast</option>
+                <option value="lunch" selected>Lunch</option>
+                <option value="dinner">Dinner</option>
+                <option value="snack">Snack</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="scaleBar" class="scale-bar hidden">
+            <span class="muted">Scale portion:</span>
+            <button type="button" class="btn small ghost" onclick="scaleItems(0.5)">0.5×</button>
+            <button type="button" class="btn small ghost" onclick="scaleItems(0.75)">0.75×</button>
+            <button type="button" class="btn small ghost" onclick="scaleItems(1)">1×</button>
+            <button type="button" class="btn small ghost" onclick="scaleItems(1.25)">1.25×</button>
+            <button type="button" class="btn small ghost" onclick="scaleItems(1.5)">1.5×</button>
+            <button type="button" class="btn small ghost" onclick="scaleItems(2)">2×</button>
+          </div>
+
+          <div id="macroSummaryStrip" class="macro-strip"></div>
+
+          <div class="items-head">
+            <h3>Detected Food Items (editable)</h3>
+            <button class="btn small ghost" id="addItemBtn" type="button">+ Add Item</button>
+          </div>
+          <div id="detectedItems" class="items-editor">
+            <p class="muted empty-hint">Upload a food photo on the left to detect items and edit quantities or macros.</p>
+          </div>
+
+          <label class="learn-toggle">
+            <input type="checkbox" id="learnDishToggle" />
+            <span>Save this dish to the scanner library for future scans</span>
+          </label>
+
+          <div class="row-actions">
+            <button id="saveMealBtn" class="btn primary full" disabled>Save Meal to Database</button>
+            <button id="cancelEditBtn" class="btn ghost hidden" type="button">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-goals" class="panel">
+      <div class="scan-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2>My Details &amp; Goals</h2>
+            <span class="pill">Goal Setup</span>
+          </div>
+          <form id="profileForm" class="goal-form">
+            <div class="form-row">
+              <div class="field">
+                <label>Name</label>
+                <input type="text" name="name" required />
+              </div>
+              <div class="field">
+                <label>Age</label>
+                <input type="number" name="age" min="10" max="100" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label>Sex</label>
+                <select name="sex">
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Height (cm)</label>
+                <input type="number" name="height_cm" min="100" max="250" step="0.5" required />
+              </div>
+              <div class="field">
+                <label>Weight (kg)</label>
+                <input type="number" name="weight_kg" min="30" max="300" step="0.1" required />
+              </div>
+            </div>
+            <div class="field">
+              <label>Activity Level</label>
+              <select name="activity_level">
+                <option value="sedentary">Sedentary (desk job, little exercise)</option>
+                <option value="light">Light (1–3 workouts/week)</option>
+                <option value="moderate">Moderate (3–5 workouts/week)</option>
+                <option value="active">Active (6–7 workouts/week)</option>
+                <option value="very_active">Very Active (athlete / physical job)</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label>Primary Goal</label>
+                <select name="goal_type">
+                  <option value="lose">Lose Weight</option>
+                  <option value="maintain">Maintain Weight</option>
+                  <option value="gain">Gain Muscle / Weight</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Weekly Pace (kg/wk)</label>
+                <input type="number" name="weekly_rate_kg" min="0.1" max="1.0" step="0.1" required />
+              </div>
+            </div>
+            <div class="field">
+              <label>Diet Preference</label>
+              <select name="diet_pref">
+                <option value="balanced">Balanced (28P / 42C / 30F)</option>
+                <option value="high_protein">High Protein (38P / 35C / 27F)</option>
+                <option value="low_carb">Low Carb (35P / 20C / 45F)</option>
+                <option value="keto">Keto (25P / 5C / 70F)</option>
+                <option value="vegetarian">Vegetarian (24P / 48C / 28F)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn primary full">Generate & Save Weekly Goal</button>
+            <p id="goalStatus" class="status-msg"></p>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>This Week's Generated Targets</h2>
+            <span id="goalWeekTag" class="muted"></span>
+          </div>
+          <div id="weeklyGoalSummary" class="goal-summary"></div>
+          <h3 class="subhead">Goal History (Database)</h3>
+          <div id="goalHistoryList" class="history-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-history" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Saved Meals</h2>
+          <div class="filter-row">
+            <input type="date" id="historyDateFilter" />
+            <button class="btn small ghost" id="clearFilterBtn">All Dates</button>
+          </div>
+        </div>
+        <div id="allMealsList" class="meal-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
